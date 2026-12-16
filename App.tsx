@@ -78,15 +78,25 @@ function App() {
         video: { facingMode: facing, width: { ideal: 1920 }, height: { ideal: 1080 } }
       })
       streamRef.current = stream
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream
-        await videoRef.current.play()
-      }
-      setStreaming(true); setCameraReady(true)
+      // Render the video element first; the effect below attaches the stream
+      // after React has mounted the preview element.
+      setStreaming(true)
     } catch (e: any) {
       setCameraError(e?.name === 'NotAllowedError' ? 'Camera permission was denied. Allow camera access in your browser settings.' : 'Could not open the camera. Try switching cameras or uploading a photo.')
     }
   }, [facing, stopCamera])
+
+  useEffect(() => {
+    if (!streaming || !videoRef.current || !streamRef.current) return
+    const video = videoRef.current
+    video.srcObject = streamRef.current
+    video.play()
+      .then(() => setCameraReady(true))
+      .catch(() => {
+        setCameraReady(false)
+        setCameraError('The camera opened, but the video preview could not start. Check browser permissions and try again.')
+      })
+  }, [streaming])
 
   useEffect(() => {
     if (tab === 'scan' && !editing) startCamera()
